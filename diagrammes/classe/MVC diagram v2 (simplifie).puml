@@ -1,0 +1,100 @@
+@startuml
+'Vue d'ensemble Architecture MVC - Simplifiée
+title Architecture MVC - Vue d'ensemble
+
+skinparam packageStyle rectangle
+skinparam linetype ortho
+
+
+package "Controller" #LightBlue {
+    class GameController {
+        - view : GameView
+        - game : Game
+        - displayVisitor : DisplayVisitor
+        --
+        + play() : void
+        - obtainMove() : Move
+        - applyMove(move : Move) : void
+    }
+}
+
+package "View" #LightGreen {
+    class GameView {
+        + gameSelection() : int
+        + gameModeSelection() : int
+        + getUserPosition(board) : Position
+        + displayBoard(board) : void
+        + displayError(message) : void
+        + displayWinningScreen(winner) : void
+    }
+}
+
+package "Model" #LightYellow {
+    interface Game {
+        + initGame(gameMode : int) : void
+        + isGameOver() : boolean
+        + getCurrentPlayer() : Player
+        + applyMove(move : Move) : void
+        + accept(visitor : GameVisitor) : void
+    }
+
+    interface BoardGame extends Game {
+        + getBoard() : Board
+        + getAvailableMoves() : List<Position>
+    }
+
+    abstract class BoardGameBase implements BoardGame {
+        # board : Board
+        # player1, player2 : Player
+        # currentPlayerTurn : int
+    }
+
+    class TicTacToe extends BoardGameBase
+    class Puissance4 extends BoardGameBase
+    class Gomoku extends BoardGameBase
+
+    class Board {
+        # cells : Cell[][]
+    }
+
+    class Player {
+        - representation : CellState
+    }
+
+    class PlayerAI extends Player {
+        + generateMove(board) : Position
+    }
+}
+
+package "Visitor" #LightPink {
+    interface GameVisitor {
+        + visitBoardGame(game) : void
+    }
+
+    class DisplayVisitor implements GameVisitor {
+        - view : GameView
+    }
+}
+
+package "Move System" #LightCyan {
+    interface Move {
+        + isValid(game : Game) : boolean
+    }
+
+    class PositionMove implements Move {
+        - position : Position
+    }
+}
+
+' Relations principales
+GameController --> GameView : utilise
+GameController --> Game : orchestre
+GameController --> DisplayVisitor : utilise
+GameController ..> Move : crée
+
+DisplayVisitor --> GameView : délègue affichage
+Game ..> GameVisitor : accepte
+BoardGameBase *-- Board
+BoardGameBase *-- Player
+
+@enduml

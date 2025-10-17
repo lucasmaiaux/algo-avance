@@ -1,0 +1,216 @@
+@startuml
+'Architecture MVC avec Pattern Visitor et Move
+'https://plantuml.com/class-diagram
+
+package View {
+    class GameView {
+        + gameSelection() : int
+        + gameModeSelection() : int
+        + getUserPosition(board : Board) : Position
+        + displayBoard(board : Board) : void
+        + displayError(message : String) : void
+        + displayWinningScreen(winner : Player) : void
+        + displayNewPlayerTurnSingle() : void
+        + displayNewPlayerTurnDouble() : void
+    }
+
+    class InteractionUtilisateur {
+        + {static} getUserChoice() : int
+        + {static} getUserPosition(board : Board) : Position
+        + {static} getUserPositionPuissance4(board : Board) : int
+    }
+}
+
+package Controller {
+    class GameController {
+        - view : GameView
+        - game : Game
+        - displayVisitor : DisplayVisitor
+        + GameController()
+        + play() : void
+        - obtainMove() : Move
+        - obtainHumanMove() : Move
+        - applyMove(move : Move) : void
+        - customDelay(delay : int) : void
+    }
+}
+
+package Model {
+
+    ' ========== Interfaces principales ==========
+    interface Game {
+        + initGame(gameMode : int) : void
+        + isGameOver() : boolean
+        + getWinner() : Player
+        + getCurrentPlayer() : Player
+        + applyMove(move : Move) : void
+        + accept(visitor : GameVisitor) : void
+    }
+
+    interface BoardGame extends Game {
+        + getBoard() : Board
+        + isValidMove(position : Position) : boolean
+        + getAvailableMoves() : List<Position>
+    }
+
+    ' ========== Classes abstraites ==========
+    abstract class BoardGameBase implements BoardGame {
+        # board : Board
+        # player1 : Player
+        # player2 : Player
+        # currentPlayerTurn : int
+        + getCurrentPlayer() : Player
+        + switchTurn() : void
+        + isValidMove(position : Position) : boolean
+        + applyMove(move : Move) : void
+        + getBoard() : Board
+        + accept(visitor : GameVisitor) : void
+        # {abstract} checkWin(player : Player) : boolean
+        + {abstract} getAvailableMoves() : List<Position>
+    }
+
+    ' ========== Jeux concrets ==========
+    class TicTacToe extends BoardGameBase {
+        + TicTacToe()
+        + initGame(gameMode : int) : void
+        + getAvailableMoves() : List<Position>
+        + checkWin(player : Player) : boolean
+        + isGameOver() : boolean
+        + getWinner() : Player
+        + minimax(depth : int, turn : int) : int
+    }
+
+    ' ========== Factory ==========
+    class GameFactory {
+        + {static} CreateGame(type : GameType) : Game
+    }
+
+    enum GameType {
+        TicTacToe
+        Puissance4
+        Gomoku
+    }
+
+    ' ========== Board & Cell ==========
+    abstract class Board {
+        # width : int
+        # height : int
+        # cells : Cell[][]
+        + Board(width : int, height : int)
+        # initializeCells() : void
+        + getWidth() : int
+        + getHeight() : int
+        + getCell(pos : Position) : Cell
+        + setCell(pos : Position, player : Player) : void
+    }
+
+    class TicTacToeBoard extends Board {
+        + TicTacToeBoard(width : int, height : int)
+    }
+
+    class Cell {
+        - owner : Player
+        + Cell()
+        + getOwner() : Player
+        + getOwnerNumber() : int
+        + setOwner(player : Player) : void
+        + isEmpty() : boolean
+        + clear() : void
+        + getDisplayRepresentation() : String
+        + isOwnedBy(player : Player) : boolean
+    }
+
+    class Position {
+        - x : int
+        - y : int
+        + Position(x : int, y : int)
+        + getX() : int
+        + getY() : int
+        + toString() : String
+        + isValid(maxX : int, maxY : int) : boolean
+    }
+
+    ' ========== Move System ==========
+    interface Move {
+        + isValid(game : Game) : boolean
+    }
+
+    class PositionMove implements Move {
+        - position : Position
+        + PositionMove(position : Position)
+        + getPosition() : Position
+        + isValid(game : Game) : boolean
+    }
+
+    ' ========== Players ==========
+    class Player {
+        - representation : CellState
+        + Player(representation : CellState)
+        + getRepresentation() : CellState
+        + getNumber() : int
+    }
+
+    class PlayerAI extends Player {
+        + PlayerAI(representation : CellState)
+        + generateMove(board : Board) : Position
+    }
+
+    class TicTacToeAI extends PlayerAI {
+        - game : TicTacToe
+        + TicTacToeAI(representation : CellState, game : TicTacToe)
+        + generateMove(board : Board) : Position
+    }
+
+    enum CellState {
+        EMPTY
+        PLAYER_1
+        PLAYER_2
+        + representation : String
+        + number : int
+        + getRepresentation() : String
+        + getNumber() : int
+    }
+}
+
+package Visitor {
+    interface GameVisitor {
+        + visitBoardGame(game : BoardGameBase) : void
+    }
+
+    class DisplayVisitor implements GameVisitor {
+        - view : GameView
+        + DisplayVisitor(view : GameView)
+        + visitBoardGame(game : BoardGameBase) : void
+    }
+}
+
+' ========== Relations MVC ==========
+Controller.GameController --> View.GameView : uses
+Controller.GameController --> Model.Game : orchestrates
+Controller.GameController --> Visitor.DisplayVisitor : uses
+Controller.GameController ..> Model.Move : creates
+
+' ========== Relations Visitor ==========
+Visitor.DisplayVisitor --> View.GameView : uses
+Model.Game --> Visitor.GameVisitor : accepts
+Model.BoardGameBase ..|> Visitor.GameVisitor : accepts visitor
+
+' ========== Relations Model ==========
+Model.GameFactory ..> Model.Game : creates
+Model.GameFactory --> Model.GameType : uses
+Model.BoardGameBase *-- Model.Board : contains
+Model.BoardGameBase *-- Model.Player : has 2
+Model.Board *-- Model.Cell : contains many
+Model.Board --> Model.Position : uses
+Model.Cell --> Model.Player : owned by
+Model.Player --> Model.CellState : has
+Model.PositionMove --> Model.Position : wraps
+Model.PositionMove ..> Model.BoardGame : validates with
+Model.TicTacToe *-- Model.TicTacToeBoard : has
+Model.TicTacToeAI --> Model.TicTacToe : knows
+Model.PlayerAI ..> Model.Board : analyzes
+
+' ========== Relations View ==========
+View.GameView --> View.InteractionUtilisateur : uses
+
+@enduml

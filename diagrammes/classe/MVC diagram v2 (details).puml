@@ -1,0 +1,199 @@
+@startuml
+'Architecture MVC - Vue détaillée
+title Architecture MVC - Détails complets
+
+skinparam linetype ortho
+skinparam packageStyle rectangle
+left to right direction
+
+package "View Layer" #LightGreen {
+    together {
+        class GameView {
+            + gameSelection() : int
+            + gameModeSelection() : int
+            + getUserPosition(board) : Position
+            + displayBoard(board) : void
+            + displayError(message) : void
+            + displayWinningScreen(winner) : void
+            + displayNewPlayerTurnSingle() : void
+            + displayNewPlayerTurnDouble() : void
+        }
+
+        class InteractionUtilisateur {
+            + {static} getUserChoice() : int
+            + {static} getUserPosition(board) : Position
+        }
+    }
+}
+
+package "Controller Layer" #LightBlue {
+    class GameController {
+        - view : GameView
+        - game : Game
+        - displayVisitor : DisplayVisitor
+        --
+        + play() : void
+        - obtainMove() : Move
+        - obtainHumanMove() : Move
+        - applyMove(move : Move) : void
+    }
+}
+
+package "Visitor Layer" #LightPink {
+    together {
+        interface GameVisitor {
+            + visitBoardGame(game) : void
+        }
+
+        class DisplayVisitor implements GameVisitor {
+            - view : GameView
+            --
+            + visitBoardGame(game) : void
+        }
+    }
+}
+
+package "Model Layer" #LightYellow {
+
+    together {
+        interface Game {
+            + initGame(gameMode : int)
+            + isGameOver() : boolean
+            + getWinner() : Player
+            + getCurrentPlayer() : Player
+            + applyMove(move : Move)
+            + accept(visitor : GameVisitor)
+        }
+
+        interface BoardGame extends Game {
+            + getBoard() : Board
+            + isValidMove(position : Position) : boolean
+            + getAvailableMoves() : List<Position>
+        }
+    }
+
+    abstract class BoardGameBase implements BoardGame {
+        # board : Board
+        # player1 : Player
+        # player2 : Player
+        # currentPlayerTurn : int
+        --
+        + getCurrentPlayer() : Player
+        + switchTurn() : void
+        + applyMove(move : Move) : void
+        + accept(visitor : GameVisitor) : void
+        # {abstract} checkWin(player : Player) : boolean
+        + {abstract} getAvailableMoves() : List<Position>
+    }
+
+    together {
+        class TicTacToe extends BoardGameBase {
+            + minimax(depth, turn) : int
+        }
+
+        class Puissance4 extends BoardGameBase {
+            + checkColFull(col) : boolean
+        }
+
+        class Gomoku extends BoardGameBase {
+        }
+    }
+
+    together {
+        class GameFactory {
+            + {static} CreateGame(type : GameType) : Game
+        }
+
+        enum GameType {
+            TicTacToe
+            Puissance4
+            Gomoku
+        }
+    }
+
+    together {
+        abstract class Board {
+            # width, height : int
+            # cells : Cell[][]
+            --
+            + getCell(pos : Position) : Cell
+            + setCell(pos, player) : void
+        }
+
+        class Cell {
+            - owner : Player
+            --
+            + isEmpty() : boolean
+            + isOwnedBy(player) : boolean
+            + getDisplayRepresentation() : String
+        }
+
+        class Position {
+            - x, y : int
+            --
+            + isValid(maxX, maxY) : boolean
+        }
+    }
+
+    together {
+        class Player {
+            - representation : CellState
+            --
+            + getNumber() : int
+        }
+
+        class PlayerAI extends Player {
+            + generateMove(board : Board) : Position
+        }
+
+        class TicTacToeAI extends PlayerAI {
+            - game : TicTacToe
+        }
+
+        enum CellState {
+            EMPTY
+            PLAYER_1
+            PLAYER_2
+        }
+    }
+
+    together {
+        interface Move {
+            + isValid(game : Game) : boolean
+        }
+
+        class PositionMove implements Move {
+            - position : Position
+            --
+            + getPosition() : Position
+        }
+    }
+}
+
+' ========== Relations MVC principales ==========
+GameController -down-> GameView : utilise
+GameController -down-> Game : orchestre
+GameController -down-> DisplayVisitor : utilise
+
+DisplayVisitor -up-> GameView : délègue affichage
+BoardGameBase .up.|> GameVisitor : accepte visitor
+
+' ========== Relations Model internes ==========
+GameFactory ..> Game : crée
+GameFactory --> GameType
+
+BoardGameBase *-- Board
+BoardGameBase *-- Player
+Board *-- Cell
+Cell --> Player
+Player --> CellState
+
+TicTacToeAI --> TicTacToe
+
+PositionMove --> Position
+PositionMove ..> BoardGame : valide avec
+
+' ========== Relations View ==========
+GameView --> InteractionUtilisateur
+
+@enduml

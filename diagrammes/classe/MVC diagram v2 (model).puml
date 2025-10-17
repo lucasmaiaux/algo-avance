@@ -1,0 +1,168 @@
+@startuml
+'Architecture du Model - Focus sur la logique métier
+title Model Layer - Hiérarchie des jeux et composants
+
+skinparam linetype ortho
+skinparam groupInheritance 2
+
+' ========== Hiérarchie Game ==========
+interface Game {
+    + initGame(gameMode : int)
+    + isGameOver() : boolean
+    + getWinner() : Player
+    + getCurrentPlayer() : Player
+    + applyMove(move : Move)
+    + accept(visitor : GameVisitor)
+}
+
+interface BoardGame extends Game {
+    + getBoard() : Board
+    + isValidMove(position : Position) : boolean
+    + getAvailableMoves() : List<Position>
+}
+
+abstract class BoardGameBase implements BoardGame {
+    # board : Board
+    # player1 : Player
+    # player2 : Player
+    # currentPlayerTurn : int
+    --
+    + getCurrentPlayer() : Player
+    + switchTurn() : void
+    + applyMove(move : Move) : void
+    # {abstract} checkWin(player : Player) : boolean
+    + {abstract} getAvailableMoves() : List<Position>
+}
+
+class TicTacToe extends BoardGameBase {
+    + TicTacToe()
+    + initGame(gameMode : int)
+    + getAvailableMoves() : List<Position>
+    + checkWin(player : Player) : boolean
+    + minimax(depth : int, turn : int) : int
+}
+
+class Puissance4 extends BoardGameBase {
+    + Puissance4()
+    + initGame(gameMode : int)
+    + getAvailableMoves() : List<Position>
+    + checkWin(player : Player) : boolean
+    + checkColFull(col : int) : boolean
+}
+
+class Gomoku extends BoardGameBase {
+    + Gomoku()
+    + initGame(gameMode : int)
+    + getAvailableMoves() : List<Position>
+    + checkWin(player : Player) : boolean
+}
+
+' ========== Board & Components ==========
+package "Board Components" {
+    abstract class Board {
+        # width : int
+        # height : int
+        # cells : Cell[][]
+        --
+        + getWidth() : int
+        + getHeight() : int
+        + getCell(pos : Position) : Cell
+        + setCell(pos : Position, player : Player) : void
+    }
+
+    class TicTacToeBoard extends Board
+    class Puissance4Board extends Board
+    class GomokuBoard extends Board
+
+    class Cell {
+        - owner : Player
+        --
+        + isEmpty() : boolean
+        + setOwner(player : Player)
+        + isOwnedBy(player : Player) : boolean
+        + getDisplayRepresentation() : String
+    }
+
+    class Position {
+        - x : int
+        - y : int
+        --
+        + getX() : int
+        + getY() : int
+        + isValid(maxX, maxY) : boolean
+    }
+}
+
+' ========== Player Hierarchy ==========
+package "Player Components" {
+    class Player {
+        - representation : CellState
+        --
+        + getRepresentation() : CellState
+        + getNumber() : int
+    }
+
+    class PlayerAI extends Player {
+        + generateMove(board : Board) : Position
+    }
+
+    class TicTacToeAI extends PlayerAI {
+        - game : TicTacToe
+        --
+        + generateMove(board : Board) : Position
+    }
+
+    enum CellState {
+        EMPTY
+        PLAYER_1
+        PLAYER_2
+    }
+}
+
+' ========== Move System ==========
+package "Move System" {
+    interface Move {
+        + isValid(game : Game) : boolean
+    }
+
+    class PositionMove implements Move {
+        - position : Position
+        --
+        + getPosition() : Position
+        + isValid(game : Game) : boolean
+    }
+}
+
+' ========== Factory ==========
+class GameFactory {
+    + {static} CreateGame(type : GameType) : Game
+}
+
+enum GameType {
+    TicTacToe
+    Puissance4
+    Gomoku
+}
+
+' ========== Relations ==========
+BoardGameBase *-right- Board : contient
+BoardGameBase *-down- "2" Player : a 2 joueurs
+
+Board *-- "many" Cell : contient
+Board -right-> Position : utilise
+Cell -up-> Player : possédé par
+
+Player -up-> CellState : représenté par
+TicTacToeAI -up-> TicTacToe : connaît
+
+TicTacToe *-- TicTacToeBoard
+Puissance4 *-- Puissance4Board
+Gomoku *-- GomokuBoard
+
+GameFactory .right.> Game : crée
+GameFactory --> GameType : utilise
+
+PositionMove -right-> Position : encapsule
+PositionMove .up.> BoardGame : valide avec
+
+@enduml

@@ -1,0 +1,155 @@
+@startuml
+'https://plantuml.com/class-diagram
+
+package View {
+    class GameView {
+        + displayGameSelectionMenu() : int
+        + displayGameModeMenu() : int
+        + displayBoard() : void
+        + displayError() : void
+        + displayPlayerNewTurn() : void
+    }
+}
+
+package Controller {
+    class GameController {
+        - view : GameView
+        - model : Game
+        + getUserSingleChoice() : int
+        + getUserMultipleChoice() : Position
+    }
+}
+
+package Model {
+
+    interface Game {
+        + play() : void
+        + isGameOver() : boolean
+        + getWinner() : Player
+    }
+
+    abstract class BoardGame implements Game {
+        # board : Board
+        # player1 : Player
+        # player2 : Player
+        # currentPlayerTurn : int
+        + switchTurn() : void
+        + getCurrentPlayer() : Player
+        + play() : void
+        + initGame() : void
+        # {abstract} makeMove() : void
+        # {abstract} displayEndGame() : void
+        # {abstract} checkWin(player : Player) : boolean
+    }
+
+    class GameFactory {
+        + {static} CreateGame(gameType : GameType) : Game
+    }
+
+    enum GameType {
+        TicTacToe
+        Puissance4
+        Gomoku
+    }
+
+    abstract class Board {
+        # width : int
+        # height : int
+        # cells : Cell[][]
+        + Board(width : int, height : int)
+        # initializeCells() : void
+        + getWidth() : int
+        + getHeight() : int
+        + getCell(pos : Position) : Cell
+        + setCell(pos : Position, player : Player) : void
+    }
+
+    class Cell {
+        - owner : Player
+        + Cell()
+        + getOwner() : Player
+        + getOwnerNumber() : int
+        + setOwner(player : Player) : void
+        + isEmpty() : boolean
+        + clear() : void
+        + getDisplayRepresentation() : String
+        + isOwnedBy(player : Player) : boolean
+    }
+
+    class Position {
+        - x : int
+        - y : int
+        + Position(x : int, y : int)
+        + getX() : int
+        + getY() : int
+        + toString() : String
+        + isValid(maxX : int, maxY : int) : boolean
+    }
+
+    enum PlayerState {
+        EMPTY
+        PLAYER_1
+        PLAYER_2
+        + representation : String
+        + number : int
+        + getRepresentation() : String
+        + getNumber() : int
+    }
+
+    class TicTacToe extends BoardGame {
+        - availablePositions : List<Position>
+        + computerMove : Position
+        + TicTacToe()
+        + initGame() : void
+        + makeMove() : void
+        + checkWin(player : Player) : boolean
+        + isGameOver() : boolean
+        + getWinner() : Player
+        + displayEndGame() : void
+        + getAvailablePositions() : List<Position>
+        + minimax(depth : int, turn : int) : int
+        + getBoard() : Board
+        + getPlayer1() : Player
+        + getPlayer2() : Player
+    }
+
+    class Player {
+        - representation : CellState
+        + Player(representation : CellState)
+        + getRepresentation() : CellState
+        + getNumber() : int
+    }
+
+    class PlayerIA extends Player {
+        + PlayerIA(representation : CellState)
+        + generateMove(board : Board) : Position
+        + generateMoveCol(puissance4 : Puissance4, board : Board) : int
+    }
+
+    class TicTacToeBoard extends Board {
+        + TicTacToeBoard(width : int, height : int)
+    }
+
+    class TicTacToeAI extends PlayerIA {
+        - game : TicTacToe
+        + TicTacToeAI(representation : CellState, game : TicTacToe)
+        + generateMove(board : Board) : Position
+    }
+
+}
+
+Model.GameFactory ..> Model.Game : creates
+Model.GameFactory --> Model.GameType
+Model.Board --> Model.Position
+Model.TicTacToe *-- Model.TicTacToeBoard
+Model.Player --> Model.PlayerState
+Model.Board "many" *-- "1" Model.Cell
+Model.Cell --> Model.Player : > owner
+Model.BoardGame *-- Model.Player
+
+View.GameView <-- Controller.GameController : interacts with
+Controller.GameController --> Model.Game : interacts with
+'InteractionUtilisateur -- TicTacToe
+'Game ..|> TicTacToe
+
+@enduml
