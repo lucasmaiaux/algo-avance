@@ -1,5 +1,7 @@
 package fr.campus;
 
+import fr.campus.controller.GameController;
+import fr.campus.data.GameSerialization;
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.geometry.Insets;
@@ -17,15 +19,13 @@ import javafx.stage.Stage;
 public class Main extends Application {
 
     public static void main(String[] args) {
-//        GameController controller = new GameController();
-//        GameSerialization serialization = new GameSerialization();
-//
-//        controller.setPersistence(serialization);
-//        controller.play();
+        GameController controller = new GameController();
+        GameSerialization serialization = new GameSerialization();
 
-//        Color c = Color.RED;
-//        System.out.println(c.getRed());
-        launch(args);
+        controller.setPersistence(serialization);
+        controller.play();
+
+        //launch(args);
     }
 
     @Override

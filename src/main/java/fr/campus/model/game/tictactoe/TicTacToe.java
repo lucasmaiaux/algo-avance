@@ -136,7 +136,7 @@ public class TicTacToe extends BoardGameBase {
 
         List<Position> positionsAvailable = getAvailableMoves();
         if (depth == 0) {
-            System.out.println("Minimax: turn = " + turn + ", available positions = " + positionsAvailable.size());
+            //System.out.println("Minimax: turn = " + turn + ", available positions = " + positionsAvailable.size());
         }
         if (positionsAvailable.isEmpty()) return 0;
 
@@ -151,7 +151,7 @@ public class TicTacToe extends BoardGameBase {
                 board.getCell(position).clear();
 
                 if (depth == 0) {
-                    System.out.println("Score for position (" + position.toString() + " = " + currentScore);
+                    //System.out.println("Score for position (" + position.toString() + " = " + currentScore);
                 }
 
                 if (currentScore > max) {
@@ -171,7 +171,7 @@ public class TicTacToe extends BoardGameBase {
                 board.getCell(position).clear();
 
                 if (depth == 0) {
-                    System.out.println("Score for position " + position.toString() + " = " + currentScore);
+                    //System.out.println("Score for position " + position.toString() + " = " + currentScore);
                 }
 
                 if (currentScore < min) {
@@ -195,7 +195,7 @@ public class TicTacToe extends BoardGameBase {
                     computerMove = positionsAvailable.get(0);
                 }
             }
-            System.out.println("Minimax final: bestMove=" + bestMove + ", computerMove=" + computerMove);
+            //System.out.println("Minimax final: bestMove=" + bestMove + ", computerMove=" + computerMove);
         }
 
         return turn == 1 ? max : min;

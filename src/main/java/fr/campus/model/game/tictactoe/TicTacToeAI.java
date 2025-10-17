@@ -16,11 +16,11 @@ public class TicTacToeAI extends PlayerAI {
     @Override
     public Position generateMove(Board board) {
         int turn = (this.getRepresentation() == game.getPlayer1().getRepresentation()) ? 1 : 2;
-        System.out.println("TicTacToeAI: My representation = " + this.getRepresentation());
-        System.out.println("TicTacToeAI: Player1 representation = " + game.getPlayer1().getRepresentation());
-        System.out.println("TicTacToeAI: Turn = " + turn);
+        //System.out.println("TicTacToeAI: My representation = " + this.getRepresentation());
+        //System.out.println("TicTacToeAI: Player1 representation = " + game.getPlayer1().getRepresentation());
+        //System.out.println("TicTacToeAI: Turn = " + turn);
         game.minimax(0, turn);
-        System.out.println("TicTacToeAI: computerMove = " + game.computerMove);
+        //System.out.println("TicTacToeAI: computerMove = " + game.computerMove);
         return game.computerMove;
     }
 }

@@ -5,7 +5,9 @@ import fr.campus.model.board.Position;
 import fr.campus.model.game.Board;
 import fr.campus.model.game.puissance4.Puissance4;
 
-public class PlayerAI extends Player {
+import java.io.Serializable;
+
+public class PlayerAI extends Player implements Serializable {
     public PlayerAI(CellState representation) {
         super(representation);
     }
